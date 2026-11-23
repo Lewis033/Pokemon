@@ -417,21 +417,7 @@ public class BattleSystem : MonoBehaviour
             playerHud.SetData(pokemon);
             yield return dialogBox.TypeDialog($"{name} monte au niveau {pokemon.Level}!");
 
-            LearnableMove newMove = pokemon.GetLearnableMoveAtCurrLevel();
-            if (newMove != null && !pokemon.KnowsMove(newMove.Base))
-            {
-                if (pokemon.Moves.Count < 4)
-                {
-                    pokemon.LearnMove(newMove);
-                    dialogBox.SetMoveNames(pokemon.Moves);
-                    yield return dialogBox.TypeDialog($"{name} apprend {newMove.Base.MoveName}!");
-                }
-                else
-                {
-                    // À remplacer plus tard par un écran "oublier une attaque"
-                    yield return dialogBox.TypeDialog($"{name} veut apprendre {newMove.Base.MoveName}, mais il connaît déjà 4 capacités.");
-                }
-            }
+            yield return TryLearnMove(pokemon);
         }
 
         if (leveledUp)
@@ -456,5 +442,28 @@ public class BattleSystem : MonoBehaviour
         playerHud.SetData(pokemon); //MAJ nom et PV
 
         yield return dialogBox.TypeDialog($"{oldName} a évolué en {pokemon.Base.PokemonName} !");
+        yield return TryLearnMove(pokemon);
+    }
+
+    IEnumerator TryLearnMove(Pokemon pokemon)
+    {
+        LearnableMove newMove = pokemon.GetLearnableMoveAtCurrLevel();
+        if (newMove == null || pokemon.KnowsMove(newMove.Base))
+        {
+            yield break;
+        }
+
+        string name = pokemon.Base.PokemonName;
+
+        if (pokemon.Moves.Count < 4)
+        {
+            pokemon.LearnMove(newMove);
+            dialogBox.SetMoveNames(pokemon.Moves);
+            yield return dialogBox.TypeDialog($"{name} apprend {newMove.Base.MoveName}!");
+        }
+        else
+        {
+            yield return dialogBox.TypeDialog($"{name} veut apprendre {newMove.Base.MoveName}, mais il connaît déjà 4 capacités.");
+        }
     }
 }
