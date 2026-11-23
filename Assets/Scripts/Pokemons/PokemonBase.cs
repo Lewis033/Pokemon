@@ -30,6 +30,8 @@ public class PokemonBase : ScriptableObject
     [SerializeField] int expYield;
     [SerializeField] GrowthRate growthRate;
 
+    [SerializeField] List<Evolution> evolutions;
+
     [SerializeField] int catchRate = 255;
 
     public string PokemonName 
@@ -101,12 +103,6 @@ public class PokemonBase : ScriptableObject
     {
         get { return learnableMoves; }
     }
-
-    public int CatchRate 
-    { 
-        get { return catchRate; } 
-    }
-
     public int ExpYield
     {
         get { return expYield; }
@@ -115,6 +111,16 @@ public class PokemonBase : ScriptableObject
     {
         get { return growthRate; }
     }
+    public List<Evolution> Evolutions
+    {
+        get { return evolutions; }
+    }
+    public int CatchRate 
+    { 
+        get { return catchRate; } 
+    }
+
+    
 
     public int GetExpForLevel(int level)
     {
@@ -176,7 +182,30 @@ public enum PokemonType
     Ghost,
     Dragon
 }
-public enum GrowthRate { Fast, MediumFast, MediumSlow, Slow }
+public enum GrowthRate 
+{
+    Fast, 
+    MediumFast, 
+    MediumSlow, 
+    Slow 
+}
+
+[System.Serializable]
+public class Evolution
+{
+    [SerializeField] PokemonBase evolvesInto;
+    [SerializeField] int requiredLevel;
+
+    public PokemonBase EvolvesInto
+    {
+        get { return evolvesInto; }
+    }
+    public int RequiredLevel
+    {
+        get { return requiredLevel; }
+    }
+
+}
 
 public class TypeChart
 {

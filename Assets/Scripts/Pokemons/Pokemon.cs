@@ -141,6 +141,21 @@ public class Pokemon
         int r = Random.Range(0, usableMoves.Count);
         return usableMoves[r];
     }
+
+    public Evolution CheckForEvolution()
+    {
+        if (Base.Evolutions == null)
+            return null;
+
+        return Base.Evolutions.Find(e => e.EvolvesInto != null && Level >= e.RequiredLevel);
+    }
+
+    public void Evolve(Evolution evolution)
+    {
+        int oldMaxHp = MaxHp;
+        Base = evolution.EvolvesInto;
+        HP += MaxHp - oldMaxHp;
+    }
 }
 
 public class DamageDetails

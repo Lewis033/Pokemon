@@ -402,9 +402,10 @@ public class BattleSystem : MonoBehaviour
     {
         Pokemon pokemon = playerUnit.Pokemon;
         string name = pokemon.Base.PokemonName;
+        bool leveledUp = false;
 
         float trainerBonus = 1f; // 1.5f pour un combat de dresseur
-        int expGain = Mathf.FloorToInt(faintedPokemon.Base.ExpYield * faintedPokemon.Level * trainerBonus / 7f);
+        int expGain = Mathf.FloorToInt(faintedPokemon.Base.ExpYield * faintedPokemon.Level * trainerBonus / 7f) * 200; //À enlever
 
         pokemon.Exp += expGain;
         yield return dialogBox.TypeDialog($"{name} gagne {expGain} points d'expérience!");
@@ -412,6 +413,7 @@ public class BattleSystem : MonoBehaviour
         // gère plusieurs niveaux gagnés d'un coup
         while (pokemon.CheckForLevelUp())
         {
+            leveledUp = true;
             playerHud.SetData(pokemon);
             yield return dialogBox.TypeDialog($"{name} monte au niveau {pokemon.Level}!");
 
@@ -432,6 +434,27 @@ public class BattleSystem : MonoBehaviour
             }
         }
 
+        if (leveledUp)
+            yield return TryEvolve(pokemon);
+
         yield return new WaitForSeconds(1f);
+    }
+
+    IEnumerator TryEvolve(Pokemon pokemon)
+    {
+        Evolution evolution = pokemon.CheckForEvolution();
+        if (evolution == null)
+            yield break;
+
+        string oldName = pokemon.Base.PokemonName;
+
+        yield return dialogBox.TypeDialog($"Quoi ? {oldName} évolue !");
+        yield return new WaitForSeconds(1f);
+
+        pokemon.Evolve(evolution);
+        playerUnit.Setup(pokemon); //MAJ sprite
+        playerHud.SetData(pokemon); //MAJ nom et PV
+
+        yield return dialogBox.TypeDialog($"{oldName} a évolué en {pokemon.Base.PokemonName} !");
     }
 }
