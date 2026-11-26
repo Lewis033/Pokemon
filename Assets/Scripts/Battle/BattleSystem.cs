@@ -23,11 +23,13 @@ public class BattleSystem : MonoBehaviour
     PokemonParty playerParty;
     Pokemon wildPokemon;
 
-    public void StartBattle(PokemonParty playerParty, Pokemon wildPokemon)
+    public IEnumerator StartBattle()
     {
-        this.playerParty = playerParty;
-        this.wildPokemon = wildPokemon;
-        StartCoroutine(SetupBattle());
+        yield return dialogBox.TypeDialog(
+            $"Un {enemyUnit.Pokemon.Base.PokemonName} sauvage apparait!"
+        );
+
+        yield return PlayerActionRoutine();
     }
 
     public void HandleUpdate()
@@ -46,23 +48,28 @@ public class BattleSystem : MonoBehaviour
         }
     }
 
-    public IEnumerator SetupBattle()
+    public void SetupBattle(PokemonParty playerParty, Pokemon wildPokemon)
     {
+        this.playerParty = playerParty;
+        this.wildPokemon = wildPokemon;
+
         currentAction = 0;
         currentMove = 0;
 
         playerUnit.Setup(playerParty.GetHealthyPokemon());
         enemyUnit.Setup(wildPokemon);
+
         playerHud.SetData(playerUnit.Pokemon);
         enemyHud.SetData(enemyUnit.Pokemon);
 
         partyScreen.Init();
 
+        dialogBox.ClearDialog();
         dialogBox.SetMoveNames(playerUnit.Pokemon.Moves);
 
-        yield return dialogBox.TypeDialog($"Un {enemyUnit.Pokemon.Base.PokemonName} sauvage apparait!");
-
-        PlayerAction();
+        dialogBox.EnableActionSelector(false);
+        dialogBox.EnableMoveSelector(false);
+        dialogBox.EnableDialogText(true);
     }
 
     void PlayerAction()
@@ -80,7 +87,7 @@ public class BattleSystem : MonoBehaviour
     IEnumerator PlayerActionRoutine()
     {
         state = BattleState.Busy;
-        yield return dialogBox.TypeDialog("Choisir une action");
+        yield return dialogBox.TypeDialog("Choisir une action", false);
         dialogBox.EnableActionSelector(true);
         state = BattleState.PlayerAction;
     }

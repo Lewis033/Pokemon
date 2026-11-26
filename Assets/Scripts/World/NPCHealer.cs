@@ -27,12 +27,7 @@ public class NPCHealer : MonoBehaviour, IInteractable
 
         if (wantsHeal)
         {
-            foreach (Pokemon p in party.Pokemons)
-            {
-                p.Heal();
-                foreach (Move m in p.Moves)
-                    m.PP = m.Base.PP;
-            }
+            HealParty();
 
             yield return dm.Say("Voilà, tes Pokémon sont en pleine forme !");
         }
@@ -43,5 +38,41 @@ public class NPCHealer : MonoBehaviour, IInteractable
 
         dm.Close();
         isTalking = false;
+    }
+
+    public void HealAfterDefeat()
+    {
+        if (!isTalking)
+            StartCoroutine(DefeatTalk());
+    }
+
+    IEnumerator DefeatTalk()
+    {
+        isTalking = true;
+
+        DialogManager dm = DialogManager.Instance;
+        dm.Open();
+
+        yield return dm.Say("Oh non ! Tes Pokémons ont été mis K.O. !");
+        yield return dm.Say("Laisse-moi les soigner.");
+
+        HealParty();
+
+        yield return dm.Say("Voilà, ils sont tous en pleine forme !");
+        yield return dm.Say("Fais attention la prochaine fois !");
+
+        dm.Close();
+        isTalking = false;
+    }
+
+    void HealParty()
+    {
+        foreach (Pokemon p in party.Pokemons)
+        {
+            p.Heal();
+
+            foreach (Move m in p.Moves)
+                m.PP = m.Base.PP;
+        }
     }
 }

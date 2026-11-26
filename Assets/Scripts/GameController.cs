@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 
 public enum GameState
 {
@@ -16,6 +17,9 @@ public class GameController : MonoBehaviour
     [SerializeField] PokemonParty playerParty;
     [SerializeField] MapArea mapArea;
     [SerializeField] PCScreen pcScreen;
+    [SerializeField] Transform defeatSpawn;
+    [SerializeField] NPCHealer mother;
+    [SerializeField] FadeController fadeController;
 
     GameState state;
 
@@ -31,25 +35,60 @@ public class GameController : MonoBehaviour
 
     void StartBattle()
     {
-        state = GameState.Battle;
+        StartCoroutine(StartBattleSequence());
+    }
+
+    IEnumerator StartBattleSequence()
+    {
+        state = GameState.Dialog;
+
+        yield return fadeController.Fade(1f);
+
         battleSystem.gameObject.SetActive(true);
         worldCamera.gameObject.SetActive(false);
 
         Pokemon wildPokemon = mapArea.GetRandomWildPokemon();
-        battleSystem.StartBattle(playerParty, wildPokemon);
+
+        battleSystem.SetupBattle(playerParty, wildPokemon);
+
+        yield return fadeController.Fade(0f);
+
+        yield return battleSystem.StartBattle();
+
+        state = GameState.Battle;
     }
 
     void EndBattle(bool won)
     {
-        state = GameState.FreeRoam;
+        StartCoroutine(EndBattleSequence(won));
+    }
+
+    IEnumerator EndBattleSequence(bool won)
+    {
+        state = GameState.Dialog;
+
+        yield return fadeController.Fade(1f);
+
         battleSystem.gameObject.SetActive(false);
         worldCamera.gameObject.SetActive(true);
 
-        // Défaite par KO : on soigne l'équipe pour éviter un GetHealthyPokemon() null
-        if (playerParty.GetHealthyPokemon() == null)
+        bool teamDefeated = !won && playerParty.GetHealthyPokemon() == null;
+
+        if (teamDefeated)
         {
-            foreach (Pokemon p in playerParty.Pokemons)
-                p.Heal();
+            playerController.transform.position = defeatSpawn.position;
+            playerController.FaceUp();
+        }
+
+        yield return fadeController.Fade(0f);
+
+        if (teamDefeated)
+        {
+            mother.HealAfterDefeat();
+        }
+        else
+        {
+            state = GameState.FreeRoam;
         }
     }
 
@@ -103,5 +142,15 @@ public class GameController : MonoBehaviour
     {
         if (state == GameState.Dialog)
             state = GameState.FreeRoam;
+    }
+
+    public void BeginTransition()
+    {
+        state = GameState.Dialog;
+    }
+
+    public void EndTransition()
+    {
+        state = GameState.FreeRoam;
     }
 }

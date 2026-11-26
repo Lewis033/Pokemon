@@ -26,7 +26,7 @@ public class BattleDialogBox : MonoBehaviour
         dialogText.text = dialog;
     }
 
-    public IEnumerator TypeDialog(string dialog)
+    public IEnumerator TypeDialog(string dialog, bool waitForInput = true)
     {
         dialogText.text = "";
         float timer = 0f;
@@ -49,16 +49,8 @@ public class BattleDialogBox : MonoBehaviour
             dialogText.text = dialog.Substring(0, shown);
         }
 
-        float wait = 0f;
-        while (wait < 1f)
-        {
-            yield return null;
-
-            if (Input.GetKeyDown(KeyCode.Z))
-                break;
-
-            wait += Time.deltaTime;
-        }
+        if (waitForInput)
+            yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Z));
     }
 
     public void EnableDialogText(bool enabled)
@@ -124,5 +116,10 @@ public class BattleDialogBox : MonoBehaviour
                 moveTexts[i].text = "-";
             }
         }
+    }
+
+    public void ClearDialog()
+    {
+        dialogText.text = "";
     }
 }
