@@ -10,6 +10,7 @@ public class PlayerController : MonoBehaviour
     public LayerMask solidObjectsLayer;
     public LayerMask grassLayer;
     public LayerMask interactableLayer;
+    public LayerMask portalLayer;
 
     public event Action OnEncountered;
 
@@ -82,7 +83,8 @@ public class PlayerController : MonoBehaviour
 
         isMoving = false;
 
-        CheckForEncounters();
+        if (!CheckForPortal())
+            CheckForEncounters();
     }
 
     private bool IsWalkable(Vector3 targetPos)
@@ -109,5 +111,19 @@ public class PlayerController : MonoBehaviour
                 OnEncountered?.Invoke();
             }
         }
+    }
+
+    private bool CheckForPortal()
+    {
+        Vector2 feetPos = (Vector2)transform.position + feetOffset;
+        Collider2D col = Physics2D.OverlapCircle(feetPos, 0.2f, portalLayer);
+
+        if (col != null)
+        {
+            col.GetComponent<Portal>()?.Teleport(this);
+            return true;
+        }
+
+        return false;
     }
 }
