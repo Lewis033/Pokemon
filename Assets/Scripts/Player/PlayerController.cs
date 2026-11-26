@@ -126,4 +126,13 @@ public class PlayerController : MonoBehaviour
 
         return false;
     }
+
+    public void FaceDown()
+    {
+        facingDir = Vector2.down;
+
+        animator.SetFloat("moveX", 0);
+        animator.SetFloat("moveY", -1);
+        animator.SetBool("isMoving", false);
+    }
 }

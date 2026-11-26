@@ -4,7 +4,8 @@ public enum GameState
 {
     FreeRoam,
     Battle,
-    PC
+    PC,
+    Dialog
 }
 
 public class GameController : MonoBehaviour
@@ -24,6 +25,8 @@ public class GameController : MonoBehaviour
         battleSystem.OnBattleOver += EndBattle;
         PCTerminal.OnPCOpened += OpenPC;
         pcScreen.OnClosed += ClosePC;
+        DialogManager.Instance.OnShowDialog += OpenDialog;
+        DialogManager.Instance.OnCloseDialog += CloseDialog;
     }
 
     void StartBattle()
@@ -73,6 +76,11 @@ public class GameController : MonoBehaviour
         battleSystem.OnBattleOver -= EndBattle;
         PCTerminal.OnPCOpened -= OpenPC;
         pcScreen.OnClosed -= ClosePC;
+        if (DialogManager.Instance != null)
+        {
+            DialogManager.Instance.OnShowDialog -= OpenDialog;
+            DialogManager.Instance.OnCloseDialog -= CloseDialog;
+        }
     }
 
     void OpenPC()
@@ -84,5 +92,16 @@ public class GameController : MonoBehaviour
     void ClosePC()
     {
         state = GameState.FreeRoam;
+    }
+
+    void OpenDialog()
+    {
+        state = GameState.Dialog;
+    }
+
+    void CloseDialog()
+    {
+        if (state == GameState.Dialog)
+            state = GameState.FreeRoam;
     }
 }
