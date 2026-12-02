@@ -437,15 +437,18 @@ public class BattleSystem : MonoBehaviour
 
         pokemon.Exp += expGain;
         yield return dialogBox.TypeDialog($"{name} gagne {expGain} points d'expérience!");
+        yield return playerHud.SetExpSmooth();
 
         // gère plusieurs niveaux gagnés d'un coup
         while (pokemon.CheckForLevelUp())
         {
             leveledUp = true;
-            playerHud.SetData(pokemon);
+            playerHud.SetLevel();
             yield return dialogBox.TypeDialog($"{name} monte au niveau {pokemon.Level}!");
 
             yield return TryLearnMove(pokemon);
+
+            yield return playerHud.SetExpSmooth(true); // la barre repart de 0 et se remplit
         }
 
         if (leveledUp)

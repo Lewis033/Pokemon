@@ -156,6 +156,17 @@ public class Pokemon
         Base = evolution.EvolvesInto;
         HP += MaxHp - oldMaxHp;
     }
+
+    public float GetNormalizedExp()
+    {
+        int currLevelExp = Base.GetExpForLevel(Level);
+        int nextLevelExp = Base.GetExpForLevel(Level + 1);
+
+        if (nextLevelExp <= currLevelExp)
+            return 1f;
+
+        return Mathf.Clamp01((float)(Exp - currLevelExp) / (nextLevelExp - currLevelExp));
+    }
 }
 
 public class DamageDetails
