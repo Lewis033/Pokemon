@@ -60,17 +60,7 @@ public class DialogManager : MonoBehaviour
             dialogText.text = line.Substring(0, shown);
         }
 
-        float wait = 0f;
-
-        while (wait < 1f)
-        {
-            yield return null;
-
-            if (Input.GetKeyDown(KeyCode.Z))
-                break;
-
-            wait += Time.deltaTime;
-        }
+        yield return null;
 
         if (waitForInput)
             yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Z));
@@ -79,7 +69,12 @@ public class DialogManager : MonoBehaviour
     public IEnumerator AskYesNo(Action<bool> onResult)
     {
         choiceBox.SetActive(true);
-        int selected = 0; // 0 = Oui, 1 = Non
+        int selected = 0;
+
+        yesText.color = highlightColor;
+        noText.color = Color.black;
+
+        yield return new WaitForSeconds(0.2f);
 
         while (true)
         {
