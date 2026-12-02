@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-public enum BattleState { Start, PlayerAction, PlayerMove, EnemyMove, Busy, PartyScreen }
+public enum BattleState { Start, PlayerAction, PlayerMove, EnemyMove, Busy, PartyScreen, MoveToForget }
 
 public class BattleSystem : MonoBehaviour
 {
@@ -19,6 +19,7 @@ public class BattleSystem : MonoBehaviour
     int currentAction;
     int currentMove;
     int currentMember;
+    int moveToForget = -1;
 
     PokemonParty playerParty;
     Pokemon wildPokemon;
@@ -45,6 +46,10 @@ public class BattleSystem : MonoBehaviour
         else if (state == BattleState.PartyScreen)
         {
             HandlePartySelection();
+        }
+        else if (state == BattleState.MoveToForget)
+        {
+            HandleForgetSelection();
         }
     }
 
@@ -329,6 +334,22 @@ public class BattleSystem : MonoBehaviour
         }
     }
 
+    void HandleForgetSelection()
+    {
+        if (Input.GetKeyDown(KeyCode.RightArrow)) currentMove++;
+        else if (Input.GetKeyDown(KeyCode.LeftArrow)) currentMove--;
+        else if (Input.GetKeyDown(KeyCode.DownArrow)) currentMove += 2;
+        else if (Input.GetKeyDown(KeyCode.UpArrow)) currentMove -= 2;
+
+        currentMove = Mathf.Clamp(currentMove, 0, playerUnit.Pokemon.Moves.Count - 1);
+        dialogBox.UpdateMoveSelection(currentMove, playerUnit.Pokemon.Moves[currentMove]);
+
+        if (Input.GetKeyDown(KeyCode.Z))
+            moveToForget = currentMove;
+        else if (Input.GetKeyDown(KeyCode.X))
+            moveToForget = -2;
+    }
+
     void HandlePartySelection()
     {
         if (Input.GetKeyDown(KeyCode.RightArrow))
@@ -470,7 +491,47 @@ public class BattleSystem : MonoBehaviour
         }
         else
         {
-            yield return dialogBox.TypeDialog($"{name} veut apprendre {newMove.Base.MoveName}, mais il connaît déjà 4 capacités.");
+            yield return dialogBox.TypeDialog($"{name} veut apprendre {newMove.Base.MoveName}.");
+            yield return dialogBox.TypeDialog("Mais il connaît déjà 4 capacités.");
+            yield return dialogBox.TypeDialog("Oublier une capacité pour la remplacer ?", false);
+
+            bool wantsToForget = false;
+            yield return dialogBox.AskYesNo(result => wantsToForget = result);
+
+            if (wantsToForget)
+            {
+                currentMove = 0;
+                moveToForget = -1;
+
+                dialogBox.SetMoveNames(pokemon.Moves);
+                dialogBox.EnableDialogText(false);
+                dialogBox.EnableMoveSelector(true);
+                state = BattleState.MoveToForget;
+
+                yield return new WaitUntil(() => moveToForget != -1);
+
+                dialogBox.EnableMoveSelector(false);
+                dialogBox.EnableDialogText(true);
+                state = BattleState.Busy;
+            }
+            else
+            {
+                moveToForget = -2;
+            }
+
+            if (moveToForget == -2)
+            {
+                yield return dialogBox.TypeDialog($"{name} n'a pas appris {newMove.Base.MoveName}.");
+            }
+            else
+            {
+                string oldName = pokemon.Moves[moveToForget].Base.MoveName;
+                pokemon.Moves[moveToForget] = new Move(newMove.Base);
+                dialogBox.SetMoveNames(pokemon.Moves);
+
+                yield return dialogBox.TypeDialog($"{name} oublie {oldName}...");
+                yield return dialogBox.TypeDialog($"... et apprend {newMove.Base.MoveName}!");
+            }
         }
     }
 }

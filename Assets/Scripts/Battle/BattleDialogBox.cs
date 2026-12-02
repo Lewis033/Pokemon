@@ -21,6 +21,10 @@ public class BattleDialogBox : MonoBehaviour
     [SerializeField] Text PPText;
     [SerializeField] Text TypeText;
 
+    [SerializeField] GameObject choiceBox;
+    [SerializeField] Text yesText;
+    [SerializeField] Text noText;
+
     public void SetDialog(string dialog)
     {
         dialogText.text = dialog;
@@ -50,7 +54,10 @@ public class BattleDialogBox : MonoBehaviour
         }
 
         if (waitForInput)
+        {
+            yield return null;
             yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Z));
+        }
     }
 
     public void EnableDialogText(bool enabled)
@@ -121,5 +128,38 @@ public class BattleDialogBox : MonoBehaviour
     public void ClearDialog()
     {
         dialogText.text = "";
+    }
+
+    public IEnumerator AskYesNo(System.Action<bool> onResult)
+    {
+        yield return null;
+
+        choiceBox.SetActive(true);
+        int selected = 0;
+
+        while (true)
+        {
+            if (Input.GetKeyDown(KeyCode.UpArrow))
+                selected = 0;
+            else if (Input.GetKeyDown(KeyCode.DownArrow))
+                selected = 1;
+
+            yesText.color = (selected == 0) ? highligthedColor : Color.black;
+            noText.color = (selected == 1) ? highligthedColor : Color.black;
+
+            if (Input.GetKeyDown(KeyCode.X))
+            {
+                selected = 1;
+                break;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Z))
+                break;
+
+            yield return null;
+        }
+
+        choiceBox.SetActive(false);
+        onResult?.Invoke(selected == 0);
     }
 }
