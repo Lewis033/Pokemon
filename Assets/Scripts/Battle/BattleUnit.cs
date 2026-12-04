@@ -14,12 +14,14 @@ public class BattleUnit : MonoBehaviour
     Image image;
     Vector3 originalPos;
     Color originalColor;
+    Vector3 originalScale;
 
     private void Awake()
     {
         image = GetComponent<Image>();
         originalPos = image.transform.localPosition;
         originalColor = image.color;
+        originalScale = image.transform.localScale;
     }
 
     public void Setup(Pokemon pokemon)
@@ -31,6 +33,8 @@ public class BattleUnit : MonoBehaviour
             image.sprite = Pokemon.Base.FrontSprite;
 
         image.color = originalColor;
+
+        image.transform.localScale = originalScale;
 
         PlayEnterAnimation();
     }
@@ -78,4 +82,21 @@ public class BattleUnit : MonoBehaviour
         sequence.Join(image.DOFade(0f, 0.5f));
     }
 
+    public Sequence PlayCaptureAnimation()
+    {
+        Sequence sequence = DOTween.Sequence();
+        sequence.Append(image.DOFade(0f, 0.5f));
+        sequence.Join(image.transform.DOLocalMoveY(originalPos.y + 1f, 0.5f));
+        sequence.Join(image.transform.DOScale(new Vector3(0.3f, 0.3f, 1f), 0.5f));
+        return sequence;
+    }
+
+    public Sequence PlayBreakOutAnimation()
+    {
+        Sequence sequence = DOTween.Sequence();
+        sequence.Append(image.DOFade(1f, 0.5f));
+        sequence.Join(image.transform.DOLocalMoveY(originalPos.y, 0.5f));
+        sequence.Join(image.transform.DOScale(originalScale, 0.5f));
+        return sequence;
+    }
 }

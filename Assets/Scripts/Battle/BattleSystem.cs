@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using DG.Tweening;
+using UnityEngine.UI;
 
 public enum BattleState { Start, PlayerAction, PlayerMove, EnemyMove, Busy, PartyScreen, MoveToForget }
 
@@ -12,6 +14,8 @@ public class BattleSystem : MonoBehaviour
     [SerializeField] BattleHud enemyHud;
     [SerializeField] BattleDialogBox dialogBox;
     [SerializeField] PartyScreen partyScreen;
+
+    [SerializeField] GameObject pokeballSprite;
 
     public event Action<bool> OnBattleOver;
 
@@ -268,10 +272,41 @@ public class BattleSystem : MonoBehaviour
 
         yield return dialogBox.TypeDialog("Vous lancez une Pokéball!");
 
-        if (TryCatch(wild))
-        {
-            bool inParty = playerParty.AddPokemon(wild);
+        Transform parent = enemyUnit.transform.parent;
+        GameObject ball = Instantiate(pokeballSprite, parent);
+        RectTransform parentRect = (RectTransform)parent;
+        float startX = parentRect.rect.xMin - 50f;
+        float startY = parent.InverseTransformPoint(playerUnit.transform.position).y;
+        ball.transform.localPosition = new Vector3(startX, startY, 0f);
 
+        Vector3 target = enemyUnit.transform.localPosition + new Vector3(0f, 75f, 0f);
+        ball.transform.DORotate(new Vector3(0, 0, 360f * 2), 1f, RotateMode.FastBeyond360);
+        // (cible, hauteur, nbSauts, durée)
+        yield return ball.transform.DOLocalJump(target, 150f, 1, 1f).WaitForCompletion();
+
+        yield return enemyUnit.PlayCaptureAnimation().WaitForCompletion();
+
+        yield return ball.transform
+            .DOLocalMoveY(enemyUnit.transform.localPosition.y - 30f, 0.5f)
+            .SetEase(Ease.OutBounce)
+            .WaitForCompletion();
+
+        int shakes = TryCatch(wild);
+        for (int i = 0; i < Mathf.Min(shakes, 3); i++)
+        {
+            yield return new WaitForSeconds(0.5f);
+            yield return ball.transform.DOPunchRotation(new Vector3(0, 0, 10f), 0.8f).WaitForCompletion();
+        }
+
+        Image ballImage = ball.GetComponent<Image>();
+
+        if (shakes == 4)
+        {
+            yield return ballImage.DOColor(Color.grey, 0.3f).WaitForCompletion();
+            yield return ballImage.DOFade(0f, 0.5f).WaitForCompletion();
+            Destroy(ball);
+
+            bool inParty = playerParty.AddPokemon(wild);
             yield return dialogBox.TypeDialog($"{wild.Base.PokemonName} est capturé!");
             yield return dialogBox.TypeDialog(inParty
                 ? $"{wild.Base.PokemonName} rejoint votre équipe!"
@@ -281,16 +316,29 @@ public class BattleSystem : MonoBehaviour
         }
         else
         {
+            yield return ballImage.DOFade(0f, 0.2f).WaitForCompletion();
+            Destroy(ball);
+
+            yield return enemyUnit.PlayBreakOutAnimation().WaitForCompletion();
             yield return dialogBox.TypeDialog($"Oh non! {wild.Base.PokemonName} s'est libéré!");
             StartCoroutine(EnemyMove());
         }
     }
 
-    bool TryCatch(Pokemon wild)
+    int TryCatch(Pokemon wild)
     {
         float hpRatio = (float)wild.HP / wild.MaxHp;
         float chance = (1f - (2f / 3f) * hpRatio) * (wild.Base.CatchRate / 255f);
-        return UnityEngine.Random.value <= chance;
+
+        float shakeProb = MathF.Pow(chance, 0.25f);
+
+        int shakes = 0;
+        while (shakes < 4 && UnityEngine.Random.value <= shakeProb)
+        {
+            shakes++;
+        }
+
+        return shakes;
     }
 
     void HandleMoveSelection()
