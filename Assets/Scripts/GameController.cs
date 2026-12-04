@@ -6,7 +6,8 @@ public enum GameState
     FreeRoam,
     Battle,
     PC,
-    Dialog
+    Dialog,
+    Menu
 }
 
 public class GameController : MonoBehaviour
@@ -17,6 +18,7 @@ public class GameController : MonoBehaviour
     [SerializeField] PokemonParty playerParty;
     [SerializeField] MapArea mapArea;
     [SerializeField] PCScreen pcScreen;
+    [SerializeField] PauseMenu pauseMenu;
     [SerializeField] Transform defeatSpawn;
     [SerializeField] NPCHealer mother;
     [SerializeField] FadeController fadeController;
@@ -28,6 +30,7 @@ public class GameController : MonoBehaviour
         playerController.OnEncountered += StartBattle;
         battleSystem.OnBattleOver += EndBattle;
         PCTerminal.OnPCOpened += OpenPC;
+        pauseMenu.OnClosed += ClosePauseMenu;
         pcScreen.OnClosed += ClosePC;
         DialogManager.Instance.OnShowDialog += OpenDialog;
         DialogManager.Instance.OnCloseDialog += CloseDialog;
@@ -96,8 +99,14 @@ public class GameController : MonoBehaviour
     {
         if (state == GameState.FreeRoam)
         {
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                OpenPauseMenu();
+                return;
+            }
             playerController.HandleUpdate();
         }
+
         else if (state == GameState.Battle)
         {
             battleSystem.HandleUpdate();
@@ -107,6 +116,11 @@ public class GameController : MonoBehaviour
         {
             pcScreen.HandleUpdate();
         }
+
+        else if (state == GameState.Menu)
+        {
+            pauseMenu.HandleUpdate();
+        }
     }
 
     private void OnDestroy()
@@ -114,6 +128,7 @@ public class GameController : MonoBehaviour
         playerController.OnEncountered -= StartBattle;
         battleSystem.OnBattleOver -= EndBattle;
         PCTerminal.OnPCOpened -= OpenPC;
+        pauseMenu.OnClosed -= ClosePauseMenu;
         pcScreen.OnClosed -= ClosePC;
         if (DialogManager.Instance != null)
         {
@@ -150,6 +165,15 @@ public class GameController : MonoBehaviour
     }
 
     public void EndTransition()
+    {
+        state = GameState.FreeRoam;
+    }
+    void OpenPauseMenu()
+    {
+        state = GameState.Menu;
+        pauseMenu.Open();
+    }
+    void ClosePauseMenu()
     {
         state = GameState.FreeRoam;
     }
