@@ -171,7 +171,7 @@ public class GameController : MonoBehaviour
     void OpenPauseMenu()
     {
         state = GameState.Menu;
-        pauseMenu.Open();
+        pauseMenu.Open(playerParty);
     }
     void ClosePauseMenu()
     {

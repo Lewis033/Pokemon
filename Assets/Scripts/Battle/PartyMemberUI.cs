@@ -8,6 +8,8 @@ public class PartyMemberUI : MonoBehaviour
     [SerializeField] HPBar hpBar;
     [SerializeField] Image iconImage;
 
+    [SerializeField] Color swapColor;
+
     [SerializeField] Color highlightedColor;
 
     Pokemon _pokemon;
@@ -31,11 +33,15 @@ public class PartyMemberUI : MonoBehaviour
         }
     }
 
-    public void SetSelected(bool selected)
+    public void SetSelected(bool selected, bool isSwapSource = false)
     {
         if (selected)
         {
             nameText.color = highlightedColor;
+        }
+        else if (isSwapSource)
+        {
+            nameText.color = swapColor;
         }
         else
         {

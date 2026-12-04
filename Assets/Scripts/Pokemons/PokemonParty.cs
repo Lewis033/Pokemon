@@ -58,6 +58,12 @@ public class PokemonParty : MonoBehaviour
         Pokemons.Add(p);
         return true;
     }
+
+    public void SwapPokemon(int a, int b)                                                                           
+    {                                                                                                               
+        if (a == b) return;                                                                                         
+        (Pokemons[a], Pokemons[b]) = (Pokemons[b], Pokemons[a]);                                                    
+    }                                                                                                              
 }
 
 [System.Serializable]

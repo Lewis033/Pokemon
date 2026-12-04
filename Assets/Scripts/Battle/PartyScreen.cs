@@ -1,4 +1,3 @@
-using NUnit.Framework;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,18 +34,11 @@ public class PartyScreen : MonoBehaviour
         messageText.text = "Choisissez votre Pokémon";
 
     }
-    public void UpdateMemberSelection(int selectedMember)
+    public void UpdateMemberSelection(int selectedMember, int swapSource = -1)
     {
         for (int i = 0; i < pokemons.Count; i++)
         {
-            if (i == selectedMember)
-            {
-                memberSlots[i].SetSelected(true);
-            }
-            else
-            {
-                memberSlots[i].SetSelected(false);
-            }
+            memberSlots[i].SetSelected(i == selectedMember, i == swapSource);
         }
     }
 
