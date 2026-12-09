@@ -12,4 +12,9 @@ public class Move
         Base = pBase;
         PP = pBase.PP;
     }
+    public Move(MoveBase pBase, int pp)
+    {
+        Base = pBase;
+        PP = pp;
+    }
 }
