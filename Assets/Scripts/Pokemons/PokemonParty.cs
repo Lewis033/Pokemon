@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
 using UnityEngine;
 
 public class PokemonParty : MonoBehaviour
@@ -28,13 +28,13 @@ public class PokemonParty : MonoBehaviour
         if (Pokemons.Count < 6)
         {
             Pokemons.Add(newPokemon);
-            Debug.Log($"{newPokemon.Base.PokemonName} a été ajouté à l'équipe !");
+            Debug.Log($"{newPokemon.Base.PokemonName} a Ã©tÃ© ajoutÃ© Ã  l'Ã©quipe !");
             return true;
         }
         else
         {
             Storage.Add(newPokemon);
-            Debug.Log($"L'équipe est pleine : {newPokemon.Base.PokemonName} va au stockage ({Storage.Count})");
+            Debug.Log($"L'Ã©quipe est pleine : {newPokemon.Base.PokemonName} va au stockage ({Storage.Count})");
             return false;
         }
     }
@@ -63,7 +63,13 @@ public class PokemonParty : MonoBehaviour
     {                                                                                                               
         if (a == b) return;                                                                                         
         (Pokemons[a], Pokemons[b]) = (Pokemons[b], Pokemons[a]);                                                    
-    }                                                                                                              
+    }
+
+    public void Restore(List<Pokemon> party, List<Pokemon> storage)
+    {
+        Pokemons = party;
+        Storage = storage;
+    }
 }
 
 [System.Serializable]
