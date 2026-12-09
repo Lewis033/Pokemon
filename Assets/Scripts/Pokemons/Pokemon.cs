@@ -167,6 +167,49 @@ public class Pokemon
 
         return Mathf.Clamp01((float)(Exp - currLevelExp) / (nextLevelExp - currLevelExp));
     }
+
+    public PokemonSaveData GetSaveData()
+    {
+        PokemonSaveData data = new PokemonSaveData
+        {
+            baseName = Base.name,
+            level = Level,
+            hp = HP,
+            exp = Exp
+        };
+
+        foreach (Move m in Moves)
+            data.moves.Add(new MoveSaveData { moveName = m.Base.name, pp = m.PP });
+
+        return data;
+    }
+
+    public static Pokemon FromSaveData(PokemonSaveData data)
+    {
+        PokemonBase pBase = SaveSystem.GetPokemonBase(data.baseName);
+        if (pBase == null)
+        {
+            Debug.LogWarning($"Pokémon introuvable : {data.baseName}");
+            return null;
+        }
+        return new Pokemon(pBase, data);
+    }
+
+    Pokemon(PokemonBase pBase, PokemonSaveData data)
+    {
+        Base = pBase;
+        Level = data.level;
+        HP = data.hp;
+        Exp = data.exp;
+
+        Moves = new List<Move>();
+        foreach (MoveSaveData m in data.moves)
+        {
+            MoveBase mBase = SaveSystem.GetMoveBase(m.moveName);
+            if (mBase != null)
+                Moves.Add(new Move(mBase, m.pp));
+        }
+    }
 }
 
 public class DamageDetails
