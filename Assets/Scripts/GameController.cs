@@ -1,5 +1,7 @@
-using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
+using Unity.VisualScripting;
+using UnityEngine;
 
 public enum GameState
 {
@@ -7,7 +9,8 @@ public enum GameState
     Battle,
     PC,
     Dialog,
-    Menu
+    Menu,
+    Title
 }
 
 public class GameController : MonoBehaviour
@@ -22,6 +25,7 @@ public class GameController : MonoBehaviour
     [SerializeField] Transform defeatSpawn;
     [SerializeField] NPCHealer mother;
     [SerializeField] FadeController fadeController;
+    [SerializeField] TitleScreen titleScreen;
 
     GameState state;
 
@@ -34,6 +38,13 @@ public class GameController : MonoBehaviour
         pcScreen.OnClosed += ClosePC;
         DialogManager.Instance.OnShowDialog += OpenDialog;
         DialogManager.Instance.OnCloseDialog += CloseDialog;
+
+        pauseMenu.OnSaveRequested += RequestSave;
+        titleScreen.OnContinue += ContinueGame;
+        titleScreen.OnNewGame += NewGame;
+
+        state = GameState.Title;
+        titleScreen.Open(SaveSystem.HasSave());
     }
 
     void StartBattle()
@@ -95,6 +106,41 @@ public class GameController : MonoBehaviour
         }
     }
 
+    IEnumerator StartGameSequence(SaveData data)
+    {
+        state = GameState.Dialog;
+        yield return fadeController.Fade(1f);
+
+        titleScreen.Close();
+        if (data != null)
+            ApplySaveData(data);
+
+        yield return fadeController.Fade(0f);
+        state = GameState.FreeRoam;
+    }
+
+    IEnumerator SaveSequence()
+    {
+        DialogManager dm = DialogManager.Instance;
+        dm.Open();                             
+
+        yield return dm.Say("Voulez-vous sauvegarder la partie ?", false);
+
+        bool yes = false;
+        yield return dm.AskYesNo(r => yes = r);
+
+        if (yes)
+        {
+            bool ok = true;
+            try { SaveSystem.Save(BuildSaveData()); }
+            catch (System.Exception e) { Debug.LogError(e); ok = false; }
+
+            yield return dm.Say(ok ? "Partie sauvegardée !" : "La sauvegarde a échoué...");
+        }
+
+        dm.Close();
+    }
+
     private void Update()
     {
         if (state == GameState.FreeRoam)
@@ -121,6 +167,11 @@ public class GameController : MonoBehaviour
         {
             pauseMenu.HandleUpdate();
         }
+
+        else if (state == GameState.Title)
+        {
+            titleScreen.HandleUpdate();
+        }
     }
 
     private void OnDestroy()
@@ -130,11 +181,55 @@ public class GameController : MonoBehaviour
         PCTerminal.OnPCOpened -= OpenPC;
         pauseMenu.OnClosed -= ClosePauseMenu;
         pcScreen.OnClosed -= ClosePC;
+        pauseMenu.OnSaveRequested -= RequestSave;
+        titleScreen.OnContinue -= ContinueGame;
+        titleScreen.OnNewGame -= NewGame;
         if (DialogManager.Instance != null)
         {
             DialogManager.Instance.OnShowDialog -= OpenDialog;
             DialogManager.Instance.OnCloseDialog -= CloseDialog;
         }
+    }
+
+    SaveData BuildSaveData()
+    {
+        SaveData data = new SaveData
+        {
+            playerPosition = playerController.transform.position,
+            facing = playerController.FacingDir
+        };
+
+        foreach (Pokemon p in playerParty.Pokemons) data.party.Add(p.GetSaveData());
+        foreach (Pokemon p in playerParty.Storage) data.storage.Add(p.GetSaveData());
+
+        return data;
+    }
+
+    void ApplySaveData(SaveData data)
+    {
+        List<Pokemon> party = LoadPokemonList(data.party);
+        if (party.Count == 0)
+        {
+            Debug.LogWarning("Sauvegarde sans Pokémon valide : nouvelle partie.");
+            return;
+        }
+        playerParty.Restore(party, LoadPokemonList(data.storage));
+
+        playerController.StopMoving();
+        Vector3 pos = playerController.transform.position;
+        playerController.transform.position = new Vector3(data.playerPosition.x, data.playerPosition.y, pos.z);
+        playerController.SetFacing(data.facing);
+    }
+
+    List<Pokemon> LoadPokemonList(List<PokemonSaveData> list)
+    {
+        List<Pokemon> result = new List<Pokemon>();
+        foreach (PokemonSaveData d in list)
+        {
+            Pokemon p = Pokemon.FromSaveData(d);
+            if (p != null) result.Add(p);
+        }
+        return result;
     }
 
     void OpenPC()
@@ -176,5 +271,20 @@ public class GameController : MonoBehaviour
     void ClosePauseMenu()
     {
         state = GameState.FreeRoam;
+    }
+
+    void ContinueGame()
+    {
+        StartCoroutine(StartGameSequence(SaveSystem.Load()));
+    }
+
+    void NewGame()
+    {
+        StartCoroutine(StartGameSequence(null));
+    }
+
+    void RequestSave()
+    {
+        StartCoroutine(SaveSequence());
     }
 }
