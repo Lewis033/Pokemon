@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,6 +14,8 @@ public class PauseMenu : MonoBehaviour
     [SerializeField] PartyScreen partyScreen;
 
     public event Action OnClosed;
+
+    public event Action OnSaveRequested;
 
     int selected;
 
@@ -62,13 +64,15 @@ public class PauseMenu : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Z))
         {
-            if (selected == 0) //Pokémon
+            if (selected == 0) //PokÃ©mon
             {
                 OpenParty();
             }
             if (selected == 1) //Sauvegarder
             {
-
+                gameObject.SetActive(false);
+                OnSaveRequested?.Invoke();
+                return;
             }
             if (selected == 2) // Quitter
             {
@@ -97,14 +101,14 @@ public class PauseMenu : MonoBehaviour
             if (swapSource == -1)
             {
                 swapSource = currentMember;
-                partyScreen.SetMessageText("Avec quel Pokémon échanger ?");
+                partyScreen.SetMessageText("Avec quel PokÃ©mon Ã©changer ?");
             }
             else
             {
                 party.SwapPokemon(swapSource, currentMember);
                 swapSource = -1;
                 partyScreen.SetPartyData(party.Pokemons);
-                partyScreen.SetMessageText("Choisissez un Pokémon à déplacer");
+                partyScreen.SetMessageText("Choisissez un PokÃ©mon Ã  dÃ©placer");
             }
         }
         else if (Input.GetKeyDown(KeyCode.X) || Input.GetKeyDown(KeyCode.Escape))
@@ -112,7 +116,7 @@ public class PauseMenu : MonoBehaviour
             if (swapSource != -1)
             {
                 swapSource = -1;
-                partyScreen.SetMessageText("Choisissez un Pokémon à déplacer");
+                partyScreen.SetMessageText("Choisissez un PokÃ©mon Ã  dÃ©placer");
             }
             else
             {
@@ -134,7 +138,7 @@ public class PauseMenu : MonoBehaviour
         currentMember = 0;
         swapSource = -1;
         partyScreen.SetPartyData(party.Pokemons);
-        partyScreen.SetMessageText("Choisissez un Pokémon à déplacer");
+        partyScreen.SetMessageText("Choisissez un PokÃ©mon Ã  dÃ©placer");
         partyScreen.gameObject.SetActive(true);
     }
 }

@@ -145,6 +145,16 @@ public class PlayerController : MonoBehaviour
         animator.SetBool("isMoving", false);
     }
 
+    public Vector2 FacingDir => facingDir;
+
+    public void SetFacing(Vector2 dir)
+    {
+        facingDir = dir;
+        animator.SetFloat("moveX", dir.x);
+        animator.SetFloat("moveY", dir.y);
+        animator.SetBool("isMoving", false);
+    }
+
     public void StopMoving()
     {
         isMoving = false;
