@@ -11,6 +11,9 @@ public class TitleScreen : MonoBehaviour
     [SerializeField] Color highlightedColor = Color.blue;
     [SerializeField] Color normalColor = Color.black;
     [SerializeField] Color disabledColor = new Color(0.6f, 0.6f, 0.6f);
+    [SerializeField] AudioSource musicSource;
+    [SerializeField] AudioClip titleMusic;
+    [SerializeField, Range(0f, 1f)] float musicVolume = 0.6f;
 
     public event Action OnContinue;
     public event Action OnNewGame;
@@ -20,6 +23,7 @@ public class TitleScreen : MonoBehaviour
     bool hasSave;
     Vector2 titleBasePos;
     Tween titleTween;
+    Tween musicTween;
 
     void Awake()
     {
@@ -37,13 +41,14 @@ public class TitleScreen : MonoBehaviour
         titleTween = title.DOAnchorPosY(titleBasePos.y + 10f, 1.2f)
                           .SetEase(Ease.InOutSine)
                           .SetLoops(-1, LoopType.Yoyo);
-
+        PlayMusic();
         UpdateSelection();
     }
 
     public void Close()
     {
         titleTween?.Kill();
+        StopMusicImmediate();
         gameObject.SetActive(false);
     }
 
@@ -80,5 +85,26 @@ public class TitleScreen : MonoBehaviour
             else
                 menuItems[i].color = (i == selected) ? highlightedColor : normalColor;
         }
+    }
+    void PlayMusic()
+    {
+        if (musicSource == null || titleMusic == null) return;
+        musicTween?.Kill();
+        musicSource.clip = titleMusic;
+        musicSource.loop = true;
+        musicSource.volume = musicVolume;
+        if (!musicSource.isPlaying) musicSource.Play();
+    }
+    public Tween FadeOutMusic(float duration)
+    {
+        if (musicSource == null || !musicSource.isPlaying) return null;
+        musicTween?.Kill();
+        musicTween = musicSource.DOFade(0f, duration).OnComplete(() => musicSource.Stop());
+        return musicTween;
+    }
+    void StopMusicImmediate()
+    {
+        musicTween?.Kill();
+        if (musicSource != null) musicSource.Stop();
     }
 }

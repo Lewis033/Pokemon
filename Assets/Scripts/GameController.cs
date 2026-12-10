@@ -112,6 +112,7 @@ public class GameController : MonoBehaviour
     IEnumerator StartGameSequence(SaveData data)
     {
         state = GameState.Dialog;
+        titleScreen.FadeOutMusic(1f);
         yield return fadeController.Fade(1f);
 
         titleScreen.Close();
