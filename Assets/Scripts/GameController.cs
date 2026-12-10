@@ -1,7 +1,7 @@
-using System.Collections;
+ï»¿using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public enum GameState
 {
@@ -45,6 +45,9 @@ public class GameController : MonoBehaviour
 
         state = GameState.Title;
         titleScreen.Open(SaveSystem.HasSave());
+
+        pauseMenu.OnQuitRequested += QuitToTitle;
+        titleScreen.OnQuit += QuitGame;
     }
 
     void StartBattle()
@@ -135,10 +138,16 @@ public class GameController : MonoBehaviour
             try { SaveSystem.Save(BuildSaveData()); }
             catch (System.Exception e) { Debug.LogError(e); ok = false; }
 
-            yield return dm.Say(ok ? "Partie sauvegardée !" : "La sauvegarde a échoué...");
+            yield return dm.Say(ok ? "Partie sauvegardÃ©e !" : "La sauvegarde a Ã©chouÃ©...");
         }
 
         dm.Close();
+    }
+    IEnumerator QuitToTitleSequence()
+    {
+        state = GameState.Dialog;
+        yield return fadeController.Fade(1f);
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     private void Update()
@@ -184,6 +193,8 @@ public class GameController : MonoBehaviour
         pauseMenu.OnSaveRequested -= RequestSave;
         titleScreen.OnContinue -= ContinueGame;
         titleScreen.OnNewGame -= NewGame;
+        pauseMenu.OnQuitRequested -= QuitToTitle;
+        titleScreen.OnQuit -= QuitGame;
         if (DialogManager.Instance != null)
         {
             DialogManager.Instance.OnShowDialog -= OpenDialog;
@@ -210,7 +221,7 @@ public class GameController : MonoBehaviour
         List<Pokemon> party = LoadPokemonList(data.party);
         if (party.Count == 0)
         {
-            Debug.LogWarning("Sauvegarde sans Pokémon valide : nouvelle partie.");
+            Debug.LogWarning("Sauvegarde sans PokÃ©mon valide : nouvelle partie.");
             return;
         }
         playerParty.Restore(party, LoadPokemonList(data.storage));
@@ -230,6 +241,15 @@ public class GameController : MonoBehaviour
             if (p != null) result.Add(p);
         }
         return result;
+    }
+
+    void QuitGame()
+    {
+        #if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+        #else
+            Application.Quit();
+        #endif
     }
 
     void OpenPC()
@@ -287,4 +307,11 @@ public class GameController : MonoBehaviour
     {
         StartCoroutine(SaveSequence());
     }
+
+    void QuitToTitle()
+    {
+        StartCoroutine(QuitToTitleSequence());
+    }
+
+
 }

@@ -14,6 +14,7 @@ public class TitleScreen : MonoBehaviour
 
     public event Action OnContinue;
     public event Action OnNewGame;
+    public event Action OnQuit;
 
     int selected;
     bool hasSave;
@@ -48,16 +49,25 @@ public class TitleScreen : MonoBehaviour
 
     public void HandleUpdate()
     {
-        if (hasSave && (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)))
+        int min = hasSave ? 0 : 1;
+        int count = menuItems.Count;
+
+        if (Input.GetKeyDown(KeyCode.DownArrow))
         {
-            selected = 1 - selected;
+            selected = selected + 1 >= count ? min : selected + 1;
+            UpdateSelection();
+        }
+        else if (Input.GetKeyDown(KeyCode.UpArrow))
+        {
+            selected = selected - 1 < min ? count - 1 : selected - 1;
             UpdateSelection();
         }
 
         if (Input.GetKeyDown(KeyCode.Z) || Input.GetKeyDown(KeyCode.Return))
         {
             if (selected == 0) OnContinue?.Invoke();
-            else OnNewGame?.Invoke();
+            else if (selected == 1) OnNewGame?.Invoke();
+            else if (selected == 2) OnQuit?.Invoke();
         }
     }
 

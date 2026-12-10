@@ -16,6 +16,7 @@ public class PauseMenu : MonoBehaviour
     public event Action OnClosed;
 
     public event Action OnSaveRequested;
+    public event Action OnQuitRequested;
 
     int selected;
 
@@ -64,19 +65,25 @@ public class PauseMenu : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Z))
         {
-            if (selected == 0) //Pokémon
+            if (selected == 0) // Résumer
+            {
+                Close();
+                return;
+            }
+            if (selected == 1) //Pokémon
             {
                 OpenParty();
             }
-            if (selected == 1) //Sauvegarder
+            if (selected == 2) //Sauvegarder
             {
                 gameObject.SetActive(false);
                 OnSaveRequested?.Invoke();
                 return;
             }
-            if (selected == 2) // Quitter
+            if (selected == 3) // Quitter
             {
-                Close();
+                gameObject.SetActive(false);
+                OnQuitRequested?.Invoke();
                 return;
             }
         }
